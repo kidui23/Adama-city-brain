@@ -1,8 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import {
   AlertTriangle,
-  Clock,
   CheckCircle2,
   FileText,
   Activity,
@@ -10,6 +10,7 @@ import {
   Users,
   MapPin,
 } from "lucide-react";
+import { apiUrl } from "../../lib/api";
 
 const lifecycleSteps = [
   { label: "Submitted", done: true, icon: FileText },
@@ -19,7 +20,54 @@ const lifecycleSteps = [
   { label: "Resolution & Feedback", done: false, icon: CheckCircle2 },
 ];
 
+const CATEGORY_TO_DEPT = {
+  "Infrastructure / Roads": "infrastructure",
+  "Water Leakage / Supply": "water",
+  "Electrical Outage": "finance",
+  "Waste Disposal": "health",
+};
+
 export default function ComplaintPage() {
+  const [category, setCategory] = useState("Infrastructure / Roads");
+  const [location, setLocation] = useState("Bole Sub-city, Adama");
+  const [description, setDescription] = useState("");
+  const [complaintId, setComplaintId] = useState("ADM-4921X");
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!description.trim()) {
+      alert("Please describe the issue before submitting.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch(apiUrl("/api/complaints"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: `${category} — ${location}`,
+          department_id: CATEGORY_TO_DEPT[category] || "infrastructure",
+          description: description.trim(),
+        }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        setComplaintId(data.id || complaintId);
+        alert(`Complaint logged successfully. Reference: ${data.id}`);
+        setDescription("");
+      } else {
+        alert("Could not submit complaint. Is the backend running? (npm run dev)");
+      }
+    } catch {
+      alert("Failed to reach the Adama City Brain API.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className="p-6 lg:p-8 pb-8">
       <div className="mb-6">
@@ -28,14 +76,14 @@ export default function ComplaintPage() {
         </h1>
         <p className="text-gray-500 text-[10px] uppercase tracking-widest mt-1 max-w-xl">
           Submit governance or infrastructure issues for AI triage and municipal routing • Ref:{" "}
-          <span className="text-[#D4A017]">ADM-4921X</span>
+          <span className="text-[#D4A017]">{complaintId}</span>
         </p>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <form
           className="xl:col-span-2 glass-card p-6 lg:p-8 space-y-5"
-          onSubmit={(e) => e.preventDefault()}
+          onSubmit={handleSubmit}
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-2">
@@ -65,7 +113,11 @@ export default function ComplaintPage() {
               <label className="text-gray-500 text-[9px] uppercase font-bold tracking-widest">
                 Location / Ward
               </label>
-              <select className="w-full bg-black/40 border border-white/10 p-3.5 rounded-xl text-white text-sm outline-none focus:border-[#D4A017]">
+              <select
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                className="w-full bg-black/40 border border-white/10 p-3.5 rounded-xl text-white text-sm outline-none focus:border-[#D4A017]"
+              >
                 <option>Bole Sub-city, Adama</option>
                 <option>Geda Sector 4</option>
                 <option>Central Adama</option>
@@ -76,7 +128,8 @@ export default function ComplaintPage() {
                 Complaint Category
               </label>
               <select
-                defaultValue="Infrastructure / Roads"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
                 className="w-full bg-black/40 border border-white/10 p-3.5 rounded-xl text-white text-sm outline-none focus:border-[#D4A017]"
               >
                 <option>Infrastructure / Roads</option>
@@ -93,6 +146,8 @@ export default function ComplaintPage() {
             </label>
             <textarea
               rows={5}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe the issue in detail..."
               className="w-full bg-black/40 border border-white/10 p-3.5 rounded-xl text-white text-sm outline-none focus:border-[#D4A017] resize-none"
             />
@@ -120,9 +175,10 @@ export default function ComplaintPage() {
             </button>
             <button
               type="submit"
-              className="py-4 bg-[#D4A017] text-black font-black text-xs uppercase tracking-[0.15em] rounded-xl hover:bg-yellow-500 transition-colors shadow-[0_10px_30px_rgba(212,160,23,0.3)]"
+              disabled={submitting}
+              className="py-4 bg-[#D4A017] text-black font-black text-xs uppercase tracking-[0.15em] rounded-xl hover:bg-yellow-500 transition-colors shadow-[0_10px_30px_rgba(212,160,23,0.3)] disabled:opacity-50"
             >
-              Submit to Brain
+              {submitting ? "Submitting…" : "Submit to Brain"}
             </button>
           </div>
         </form>

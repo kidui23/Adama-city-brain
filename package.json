@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "description": "Adama City Brain - portals, dashboards, citizen and emergency command center.",
   "scripts": {
-    "dev": "next dev",
+    "dev": "npx --yes concurrently@9.2.1 -n api,web -c yellow,cyan \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:web": "next dev",
+    "dev:api": "cd backend && venv\\Scripts\\python.exe main.py",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"
